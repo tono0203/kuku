@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>九九タイムアタック</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #f0f7ff 0%, #e6f0ff 50%, #f5f3ff 100%);
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-light: #dbeafe;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --success: #10b981;
+      --success-hover: #059669;
+      --border: #e2e8f0;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 28px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      transition: transform 0.2s ease;
+    }
+
+    @media (min-width: 480px) {
+      .app-container {
+        padding: 36px 32px;
+      }
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ヘッダー・タイトル */
+    .app-title {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-title h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+    }
+
+    .app-title p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* セクション見出し */
+    .section-label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-label::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    /* 段の選択グリッド */
+    .dan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .select-btn {
+      appearance: none;
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 14px 8px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .select-btn:hover {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+    }
+
+    .select-btn:active {
+      transform: scale(0.96);
+    }
+
+    .select-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-hover);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.18);
+    }
+
+    /* モード選択 */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .mode-grid .select-btn {
+      font-size: 0.98rem;
+      padding: 12px 6px;
+    }
+
+    /* メインボタン */
+    .btn-primary,
+    .btn-accent,
+    .btn-success,
+    .btn-secondary {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-md);
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1.2rem;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 1.25rem;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+      font-size: 1.25rem;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-success:hover {
+      background: var(--success-hover);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      padding: 12px;
+      font-weight: 700;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .btn-primary:active,
+    .btn-accent:active,
+    .btn-success:active,
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    /* クイズ画面 */
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .progress-text {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .progress-text strong {
+      color: var(--text-main);
+      font-size: 1.2rem;
+    }
+
+    .timer-badge {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary-hover);
+      letter-spacing: 0.03em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), #60a5fa);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .quiz-meta {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .question-box {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 16px;
+      text-align: center;
+      margin-bottom: 24px;
+      min-height: 168px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .expression {
+      font-size: clamp(2.4rem, 9vw, 3.6rem);
+      font-weight: 900;
+      color: var(--text-main);
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.15em;
+    }
+
+    .answer-slot {
+      display: inline-block;
+      min-width: 1.4em;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .answer-slot.revealed {
+      color: var(--accent-hover);
+      transform: scale(1.12);
+      font-weight: 900;
+    }
+
+    .key-hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 10px;
+      margin-bottom: 18px;
+    }
+
+    /* 結果画面 */
+    .result-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary-hover);
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .result-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .result-header h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .time-card {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 16px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .time-card-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .total-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(2.5rem, 10vw, 3.2rem);
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+
+    .avg-time {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      padding-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .avg-time span {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--primary-hover);
+      font-size: 1.1rem;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <!-- 1. 設定画面 -->
+    <section id="setup-screen" class="screen active">
+      <div class="app-title">
+        <h1>九九タイムアタック</h1>
+        <p>段と出題順を選んでスタートしよう</p>
+      </div>
+
+      <div class="section-label">段をえらぶ</div>
+      <div class="dan-grid" id="dan-grid" role="group" aria-label="段の選択">
+        <!-- JSで1〜9の段ボタンを生成 -->
+      </div>
+
+      <div class="section-label">出題順をえらぶ</div>
+      <div class="mode-grid" id="mode-grid" role="group" aria-label="出題順の選択">
+        <button type="button" class="select-btn selected" data-mode="asc">上り</button>
+        <button type="button" class="select-btn" data-mode="desc">下り</button>
+        <button type="button" class="select-btn" data-mode="random">ランダム</button>
+      </div>
+
+      <button type="button" id="start-btn" class="btn-primary">スタート</button>
+    </section>
+
+    <!-- 2. クイズ画面 -->
+    <section id="quiz-screen" class="screen">
+      <div class="quiz-header">
+        <div class="progress-text">
+          <strong id="current-index">1</strong> / 9 問目
+        </div>
+        <div class="timer-badge" id="timer-display" aria-live="off">00:00.0</div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="quiz-meta" id="quiz-meta">1のだん ・ 上り</div>
+
+      <div class="question-box">
+        <div class="expression" id="expression">
+          <span id="num-a">1</span>
+          <span>×</span>
+          <span id="num-b">1</span>
+          <span>＝</span>
+          <span id="answer-slot" class="answer-slot">？</span>
+        </div>
+      </div>
+
+      <button type="button" id="action-btn" class="btn-accent">答えを見る</button>
+      <div class="key-hint">Space / Enter キーでも操作できます</div>
+
+      <button type="button" id="back-to-setup-btn" class="btn-secondary">設定に戻る</button>
+    </section>
+
+    <!-- 3. 結果画面 -->
+    <section id="result-screen" class="screen">
+      <div class="result-header">
+        <div class="result-badge" id="result-meta">1のだん ・ 上り</div>
+        <h2>クリア！おつかれさま</h2>
+      </div>
+
+      <div class="time-card">
+        <div class="time-card-label">合計クリアタイム</div>
+        <div class="total-time" id="result-total-time">00:00.0</div>
+        <div class="avg-time">
+          1問あたり平均：<span id="result-avg-time">0.0</span> 秒
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" id="retry-btn" class="btn-primary">もう一度同じ設定で挑戦</button>
+        <button type="button" id="change-settings-btn" class="btn-secondary">別の段・モードを選ぶ</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // アプリの状態管理
+      const state = {
+        selectedDan: 2,          // デフォルトの段（1〜9）
+        selectedMode: 'asc',     // 'asc' | 'desc' | 'random'
+        questions: [],           // 出題リスト [{ a, b, answer }]
+        currentIndex: 0,         // 0〜8
+        isAnswerShown: false,    // 現在の問題で答えを表示中か
+        timerId: null,           // setInterval ID
+        startTime: 0,            // performance.now()
+        elapsedMs: 0             // 経過ミリ秒
+      };
+
+      const modeLabels = {
+        asc: '上り',
+        desc: '下り',
+        random: 'ランダム'
+      };
+
+      // DOM要素の取得
+      const screens = {
+        setup: document.getElementById('setup-screen'),
+        quiz: document.getElementById('quiz-screen'),
+        result: document.getElementById('result-screen')
+      };
+
+      const danGrid = document.getElementById('dan-grid');
+      const modeGrid = document.getElementById('mode-grid');
+      const startBtn = document.getElementById('start-btn');
+
+      const currentIndexEl = document.getElementById('current-index');
+      const timerDisplayEl = document.getElementById('timer-display');
+      const progressFillEl = document.getElementById('progress-fill');
+      const quizMetaEl = document.getElementById('quiz-meta');
+      const numAEl = document.getElementById('num-a');
+      const numBEl = document.getElementById('num-b');
+      const answerSlotEl = document.getElementById('answer-slot');
+      const actionBtn = document.getElementById('action-btn');
+      const backToSetupBtn = document.getElementById('back-to-setup-btn');
+
+      const resultMetaEl = document.getElementById('result-meta');
+      const resultTotalTimeEl = document.getElementById('result-total-time');
+      const resultAvgTimeEl = document.getElementById('result-avg-time');
+      const retryBtn = document.getElementById('retry-btn');
+      const changeSettingsBtn = document.getElementById('change-settings-btn');
+
+      // 画面切り替え
+      function showScreen(name) {
+        Object.values(screens).forEach((el) => el.classList.remove('active'));
+        screens[name].classList.add('active');
+      }
+
+      // 1〜9の段ボタンを初期化
+      function initDanButtons() {
+        danGrid.innerHTML = '';
+        for (let i = 1; i <= 9; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'select-btn' + (i === state.selectedDan ? ' selected' : '');
+          btn.dataset.dan = String(i);
+          btn.textContent = `${i}の段`;
+          btn.addEventListener('click', () => {
+            state.selectedDan = i;
+            danGrid.querySelectorAll('.select-btn').forEach((b) => b.classList.remove('selected'));
+            btn.classList.add('selected');
+          });
+          danGrid.appendChild(btn);
+        }
+      }
+
+      // モードボタンの初期化
+      function initModeButtons() {
+        modeGrid.querySelectorAll('.select-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedMode = btn.dataset.mode;
+            modeGrid.querySelectorAll('.select-btn').forEach((b) => b.classList.remove('selected'));
+            btn.classList.add('selected');
+          });
+        });
+      }
+
+      // 出題リスト生成（9問）
+      function generateQuestions(dan, mode) {
+        const list = [];
+        for (let b = 1; b <= 9; b++) {
+          list.push({ a: dan, b, answer: dan * b });
+        }
+
+        if (mode === 'desc') {
+          list.reverse();
+        } else if (mode === 'random') {
+          // Fisher-Yates シャッフル
+          for (let i = list.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [list[i], list[j]] = [list[j], list[i]];
+          }
+        }
+        return list;
+      }
+
+      // ミリ秒を「MM:SS.d」形式にフォーマット
+      function formatTime(ms) {
+        const totalTenths = Math.floor(ms / 100);
+        const tenths = totalTenths % 10;
+        const totalSeconds = Math.floor(totalTenths / 10);
+        const seconds = totalSeconds % 60;
+        const minutes = Math.floor(totalSeconds / 60);
+
+        const mm = String(minutes).padStart(2, '0');
+        const ss = String(seconds).padStart(2, '0');
+        return `${mm}:${ss}.${tenths}`;
+      }
+
+      // タイマー開始
+      function startTimer() {
+        stopTimer();
+        state.startTime = performance.now();
+        state.elapsedMs = 0;
+        timerDisplayEl.textContent = formatTime(0);
+
+        state.timerId = window.setInterval(() => {
+          state.elapsedMs = performance.now() - state.startTime;
+          timerDisplayEl.textContent = formatTime(state.elapsedMs);
+        }, 50);
+      }
+
+      // タイマー停止
+      function stopTimer() {
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      // 現在の問題を描画
+      function renderQuestion() {
+        const q = state.questions[state.currentIndex];
+        const number = state.currentIndex + 1;
+
+        currentIndexEl.textContent = String(number);
+        progressFillEl.style.width = `${((number - 1) / state.questions.length) * 100}%`;
+        quizMetaEl.textContent = `${state.selectedDan}の段 ・ ${modeLabels[state.selectedMode]}`;
+
+        numAEl.textContent = String(q.a);
+        numBEl.textContent = String(q.b);
+        answerSlotEl.textContent = '？';
+        answerSlotEl.classList.remove('revealed');
+
+        state.isAnswerShown = false;
+        actionBtn.className = 'btn-accent';
+        actionBtn.textContent = '答えを見る';
+      }
+
+      // クイズ開始
+      function startQuiz() {
+        state.questions = generateQuestions(state.selectedDan, state.selectedMode);
+        state.currentIndex = 0;
+        renderQuestion();
+        showScreen('quiz');
+        startTimer();
+      }
+
+      // メイン操作ボタン押下時の処理
+      function handleAction() {
+        if (!screens.quiz.classList.contains('active')) return;
+
+        if (!state.isAnswerShown) {
+          // 答えを表示
+          const q = state.questions[state.currentIndex];
+          answerSlotEl.textContent = String(q.answer);
+          answerSlotEl.classList.add('revealed');
+          state.isAnswerShown = true;
+
+          const isLast = state.currentIndex === state.questions.length - 1;
+          actionBtn.className = 'btn-success';
+          actionBtn.textContent = isLast ? '結果を見る' : '次の問題へ';
+
+          // プログレスバーを現在の問題完了分まで進める
+          progressFillEl.style.width = `${((state.currentIndex + 1) / state.questions.length) * 100}%`;
+        } else {
+          // 次の問題へ or 結果画面へ
+          if (state.currentIndex < state.questions.length - 1) {
+            state.currentIndex += 1;
+            renderQuestion();
+          } else {
+            finishQuiz();
+          }
+        }
+      }
+
+      // クイズ終了・結果表示
+      function finishQuiz() {
+        state.elapsedMs = performance.now() - state.startTime;
+        stopTimer();
+
+        const totalFormatted = formatTime(state.elapsedMs);
+        const avgSeconds = (state.elapsedMs / 1000 / state.questions.length).toFixed(1);
+
+        resultMetaEl.textContent = `${state.selectedDan}の段 ・ ${modeLabels[state.selectedMode]}`;
+        resultTotalTimeEl.textContent = totalFormatted;
+        resultAvgTimeEl.textContent = avgSeconds;
+
+        showScreen('result');
+      }
+
+      // 設定画面へ戻る
+      function returnToSetup() {
+        stopTimer();
+        showScreen('setup');
+      }
+
+      // イベント登録
+      startBtn.addEventListener('click', startQuiz);
+      actionBtn.addEventListener('click', handleAction);
+      backToSetupBtn.addEventListener('click', returnToSetup);
+      retryBtn.addEventListener('click', startQuiz);
+      changeSettingsBtn.addEventListener('click', returnToSetup);
+
+      // キーボードショートカット（Space / Enter）
+      window.addEventListener('keydown', (e) => {
+        if (!screens.quiz.classList.contains('active')) return;
+        if (e.code === 'Space' || e.code === 'Enter') {
+          // 設定に戻るボタンにフォーカスがある場合はそのまま通常動作させる
+          if (document.activeElement === backToSetupBtn) return;
+          e.preventDefault();
+          handleAction();
+        }
+      });
+
+      // 初期化
+      initDanButtons();
+      initModeButtons();
+    })();
+  </script>
+</body>
+</html>
